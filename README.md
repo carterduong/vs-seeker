@@ -7,11 +7,11 @@ game and writes each match to a file. The app reads that file.
 
 ## Set up
 
-Needs Node 22.12 or newer to build the app.
+Needs Node 22.12 or newer and pnpm to build the app.
 
     cd desktop
-    npm install
-    npm run package    makes desktop/release/mac*/vs-seeker.app
+    pnpm install
+    pnpm run package   makes desktop/release/mac*/vs-seeker.app
 
 1. Drag `vs-seeker.app` into Applications and open it.
 2. Quit the game, click the recorder status at the top right, and choose **Install recorder**.
@@ -22,9 +22,9 @@ Needs Node 22.12 or newer to build the app.
 
 In `desktop/`:
 
-    npm run demo       sample matches
-    npm start          the real thing
-    npm test           parser, store and installer, against a made-up game
+    pnpm demo          sample matches
+    pnpm start         the real thing
+    pnpm test          parser, store and installer, against a made-up game
 
 **Windows is a stub.** The app opens and can read a `.vs-seeker` folder copied from a Mac, but
 it cannot install the recorder. What is left to do is listed in `desktop/src/platform/windows.ts`.

@@ -5,13 +5,14 @@
   "description": "A local match tracker for Pokemon TCG Live",
   "author": "Carter Duong",
   "private": true,
+  "packageManager": "pnpm@10.34.4",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc && node copy-assets.mjs",
-    "start": "npm run build && electron .",
-    "demo": "npm run build && electron . --demo",
-    "test": "npm run build && node --test \"dist/test/*.test.js\"",
-    "package": "npm run build && electron-builder --mac dir --publish never"
+    "start": "pnpm run build && electron .",
+    "demo": "pnpm run build && electron . --demo",
+    "test": "pnpm run build && node --test \"dist/test/*.test.js\"",
+    "package": "pnpm run build && electron-builder --mac dir --publish never"
   },
   "build": {
     "appId": "local.vs-seeker",

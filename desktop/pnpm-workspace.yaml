@@ -1,2 +1,2 @@
 allowBuilds:
-  electron-winstaller: set this to true or false
+  electron-winstaller: false   # only used for Squirrel.Windows installers, which we do not build

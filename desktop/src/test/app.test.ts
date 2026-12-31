@@ -1,4 +1,4 @@
-/** npm test - everything runs in temp folders, against a made-up game. Nothing here touches the real one. */
+/** pnpm test - everything runs in temp folders, against a made-up game. Nothing here touches the real one. */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
