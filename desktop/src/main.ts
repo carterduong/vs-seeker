@@ -1,4 +1,4 @@
-/** The window. The page is in app/static; this answers its calls. */
+/** The window. The page is in ui/; this answers its calls. */
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, type MenuItemConstructorOptions } from "electron";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,7 +10,7 @@ import { Problem } from "./problem";
 import { Store, toCsv } from "./store";
 
 const demo = process.argv.includes("--demo");
-const HOME = "app://vs-seeker/", UI = path.join(__dirname, "ui");
+const ROOT = path.join(__dirname, ".."), UI = path.join(ROOT, "ui"), HOME = "app://vs-seeker/";
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'";
 
 let win: BrowserWindow | null = null;
@@ -36,7 +36,7 @@ function start(): void {
   let folder = path.join(os.homedir(), ".vs-seeker");
   if (demo) writeDemo(folder = fs.mkdtempSync(path.join(os.tmpdir(), "vs-seeker-demo-")));
   store = new Store(folder);
-  const recorder = recorderFor(process.platform, folder, path.join(__dirname, "VsSeeker.dll"));
+  const recorder = recorderFor(process.platform, folder, path.join(ROOT, "recorder", "VsSeeker.dll"));
 
   const calls: Record<string, (body: Record<string, unknown>) => unknown> = {
     status: () => (demo ? { state: "demo" } : recorder.status()),

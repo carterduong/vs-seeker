@@ -12,7 +12,7 @@ mcs -nologo -target:library -out:"$SOLO/MatchLogic.dll" MatchLogic.cs
 mcs -nologo -nowarn:414 -target:library -out:"$SOLO/SharedLogicUtils.dll" Shared.cs
 mcs -nologo -nowarn:414,169,649 -target:library -out:"$SOLO/TPCI.RainierClient.dll" -r:"$SOLO/MatchLogic.dll","$SOLO/SharedLogicUtils.dll" Client.cs
 mcs -nologo -out:"$SOLO/Host.exe" -r:"$SOLO/MatchLogic.dll","$SOLO/SharedLogicUtils.dll","$SOLO/TPCI.RainierClient.dll" Host.cs
-cp ../../app/VsSeeker.dll "$SOLO/"
+cp ../../desktop/recorder/VsSeeker.dll "$SOLO/"
 
 play() {
   local game="$1"; shift

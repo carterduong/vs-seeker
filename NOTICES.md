@@ -24,7 +24,7 @@ vs-seeker's hook points, event format and macOS install method come from cbrew T
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-Harmony 2.4.2 by Andreas Pardeike is embedded in `app/VsSeeker.dll` (MIT). Source: <https://github.com/pardeike/Harmony>
+Harmony 2.4.2 by Andreas Pardeike is embedded in `desktop/recorder/VsSeeker.dll` (MIT). Source: <https://github.com/pardeike/Harmony>
 
     MIT License
     
@@ -48,6 +48,6 @@ Harmony 2.4.2 by Andreas Pardeike is embedded in `app/VsSeeker.dll` (MIT). Sourc
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-The Archivo typeface is under the SIL Open Font License: `app/static/archivo-LICENSE.txt`.
+The Archivo typeface is under the SIL Open Font License: `desktop/ui/archivo-LICENSE.txt`.
 
 Not affiliated with The Pokemon Company International or Nintendo.

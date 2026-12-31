@@ -8,7 +8,7 @@
   "packageManager": "pnpm@10.34.4",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc && node copy-assets.mjs",
+    "build": "tsc",
     "start": "pnpm run build && electron .",
     "demo": "pnpm run build && electron . --demo",
     "test": "pnpm run build && node --test \"dist/test/*.test.js\"",
@@ -18,7 +18,9 @@
     "appId": "local.vs-seeker",
     "files": [
       "dist/**",
-      "!dist/test/**"
+      "!dist/test/**",
+      "ui/**",
+      "recorder/**"
     ],
     "directories": {
       "output": "release"

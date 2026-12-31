@@ -58,8 +58,8 @@ To uninstall: **Remove recorder** in the app, then delete `~/.vs-seeker` and
 ## Code
 
     mod/VsSeeker.cs          the recorder. No networking. Compiles without the game's files
-    mod/build.sh             rebuilds app/VsSeeker.dll (brew install mono)
-    app/static/              the page. No framework, no build step
+    mod/build.sh             rebuilds desktop/recorder/VsSeeker.dll (brew install mono)
+    desktop/ui/              the page. No framework, no build step
     desktop/src/main.ts      the window, menus, and the calls the page can make
     desktop/src/log.ts       battle log parser: turn order, prize race, opponent's deck
     desktop/src/store.ts     matches, notes, CSV
