@@ -48,6 +48,4 @@ Harmony 2.4.2 by Andreas Pardeike is embedded in `desktop/recorder/VsSeeker.dll`
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-The Archivo typeface is under the SIL Open Font License: `desktop/ui/archivo-LICENSE.txt`.
-
 Not affiliated with The Pokemon Company International or Nintendo.

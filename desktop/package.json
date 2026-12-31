@@ -28,8 +28,7 @@
     "mac": {
       "identity": "-",
       "hardenedRuntime": false,
-      "category": "public.app-category.games",
-      "icon": "icon.png"
+      "category": "public.app-category.games"
     }
   },
   "devDependencies": {
