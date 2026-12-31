@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { parseEvent, type GameEvent, type MatchEnd, type MatchStart, type SeasonRank } from "./events";
 import { parseLog, type ParsedLog } from "./log";
 import { Problem } from "./problem";
 
@@ -23,8 +24,6 @@ export interface Match {
   opponent_deck: string; labelled: boolean; note: string; hidden: boolean;
 }
 
-const whole = (v: unknown) => (Number.isInteger(v) ? (v as number) : null);
-const text = (v: unknown) => (typeof v === "string" ? v : "");
 const hash = (s: string, n: number) => createHash("sha1").update(s).digest("hex").slice(0, n);
 const gone = () => new Problem("That match is not in the log.");
 
@@ -32,7 +31,7 @@ export class Store {
   private rev = "";
   private built: Match[] = [];
   private logs = new Map<string, ParsedLog>();
-  private logPaths = new Map<string, unknown>();
+  private logPaths = new Map<string, string | undefined>();
   private readonly eventsPath: string;
   private readonly editsPath: string;
 
@@ -84,19 +83,14 @@ export class Store {
     return new Map(Object.entries(JSON.parse(raw) as Record<string, Edit>));
   }
 
-  private events(): Json[] {
+  private events(): GameEvent[] {
     let raw: string;
     try { raw = fs.readFileSync(this.eventsPath, "utf8"); } catch { return []; }
-    return raw.split("\n").flatMap(line => {
-      try {
-        const e: unknown = JSON.parse(line);
-        return e && typeof e === "object" && !Array.isArray(e) ? [e as Json] : [];
-      } catch { return []; }            // blank, or a line still being written
-    });
+    return raw.split("\n").flatMap(line => parseEvent(line) ?? []);
   }
 
-  private logText(file: unknown): string | null {
-    if (typeof file !== "string") return null;
+  private logText(file: string | undefined): string | null {
+    if (!file) return null;
     // Only the file name is trusted, and only inside our own folder. Either separator, so a
     // folder copied from one system opens on the other.
     const name = file.split(/[\\/]/).pop()!;
@@ -105,48 +99,47 @@ export class Store {
   }
 
   private build(): Match[] {
-    const starts = new Map<string, Json>(), ends = new Map<string, Json>(), ranks = new Map<string, Json>();
+    const starts = new Map<string, MatchStart>(), ends = new Map<string, MatchEnd>(), ranks = new Map<string, SeasonRank>();
     for (const e of this.events()) {
       const id = e.match_id;
-      if (typeof id !== "string") continue;
+      if (id === undefined) continue;
       if (e.event_type === "match_start") starts.set(id, e);
       else if (e.event_type === "match_end") ends.set(id, e);
       // Only a reading taken after the match ended describes it.
-      else if (e.event_type === "season_rank" && ends.has(id) && !ranks.has(id)
-        && String(e.timestamp) > String(ends.get(id)!.timestamp)) ranks.set(id, e);
+      else if (ends.has(id) && !ranks.has(id) && (e.timestamp ?? "") > (ends.get(id)!.timestamp ?? "")) ranks.set(id, e);
     }
     const edits = this.edits();
     return [...starts]
-      .map(([id, s]) => this.row(id, s, ends.get(id) ?? {}, ranks.get(id) ?? {}, edits.get(id) ?? {}))
+      .map(([id, s]) => this.row(id, s, ends.get(id), ranks.get(id), edits.get(id) ?? {}))
       .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   }
 
-  private row(id: string, s: Json, e: Json, rank: Json, edit: Edit): Match {
-    const me = text(s.my_display_name), opp = text(s.opponent_display_name);
-    if (!this.logs.has(id) || this.logPaths.get(id) !== e.battle_log) {
-      this.logs.set(id, parseLog(this.logText(e.battle_log), me, opp));
-      this.logPaths.set(id, e.battle_log);
+  private row(id: string, s: MatchStart, e: MatchEnd | undefined, rank: SeasonRank | undefined, edit: Edit): Match {
+    const me = s.my_display_name ?? "", opp = s.opponent_display_name ?? "";
+    if (!this.logs.has(id) || this.logPaths.get(id) !== e?.battle_log) {
+      this.logs.set(id, parseLog(this.logText(e?.battle_log), me, opp));
+      this.logPaths.set(id, e?.battle_log);
     }
     const log = this.logs.get(id)!, last = log.race.at(-1);
     let list: DeckCard[] = [];
     try {
-      const cards: unknown = JSON.parse(text(s.my_decklist) || "[]");
+      const cards: unknown = JSON.parse(s.my_decklist || "[]");
       if (Array.isArray(cards)) list = cards.filter(Array.isArray).map(c => c.slice(0, 4) as DeckCard);
     } catch { /* no list */ }
     return {
-      id, at: String(s.timestamp ?? ""), account: me, opponent: opp,
-      queue: text(s.gameplay_type) || "Unknown", mode: text(s.game_mode) || null,
-      deck: text(s.my_deck) || "Unnamed deck", list,
+      id, at: s.timestamp ?? "", account: me, opponent: opp,
+      queue: s.gameplay_type || "Unknown", mode: s.game_mode || null,
+      deck: s.my_deck || "Unnamed deck", list,
       version: list.length ? hash(list.map(c => `${c[0]} ${c[2]}`).sort().join(","), 8) : null,
-      result: e.result === "win" || e.result === "loss" ? e.result : null,
-      reason: text(e.end_reason) || null, ms: whole(e.duration_ms),
+      result: e?.result === "win" || e?.result === "loss" ? e.result : null,
+      reason: e?.end_reason || null, ms: e?.duration_ms ?? null,
       first: log.went_first, prizes: last?.me ?? null, opp_prizes: last?.opp ?? null,
       turns: log.race.length || null, guess: log.guess,
-      points: whole(s.my_exp), points_after: whole(rank.exp), delta: whole(rank.previous_match_exp_delta),
-      elo: whole(s.my_elo),
+      points: s.my_exp ?? null, points_after: rank?.exp ?? null, delta: rank?.previous_match_exp_delta ?? null,
+      elo: s.my_elo ?? null,
       // An unplaced player reads as 1500, so a rating only counts if there was one before.
-      elo_after: s.my_elo ? whole(rank.elo) || null : null,
-      opp_points: whole(s.opponent_exp), opp_elo: whole(s.opponent_elo),
+      elo_after: s.my_elo ? rank?.elo || null : null,
+      opp_points: s.opponent_exp ?? null, opp_elo: s.opponent_elo ?? null,
       opponent_deck: edit.opponent_deck || log.guess, labelled: !!edit.opponent_deck,
       note: edit.note ?? "", hidden: !!edit.hidden,
     };

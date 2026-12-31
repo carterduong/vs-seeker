@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, test } from "node:test";
 import { writeDemo } from "../demo";
+import { parseEvent } from "../events";
 import { parseLog } from "../log";
 import { HOOKS, Mac } from "../platform/mac";
 import { recorderFor } from "../platform";
@@ -50,6 +51,30 @@ describe("battle log", () => {
   test("thin evidence is unknown", () => {
     assert.equal(parseLog("Misty played (sv8-5_4) Budew to the Active Spot.", "Ash", "Misty").guess, "Unknown");
     assert.deepEqual(parseLog(null, "Ash", "Misty").race, []);
+  });
+});
+
+describe("events", () => {
+  test("match what the recorder writes", () => {
+    const repo = path.join(__dirname, "../../.."), source = fs.readFileSync(path.join(repo, "mod/VsSeeker.cs"), "utf8");
+    const names = (s: string) => [...s.matchAll(/\{ "(\w+)",/g)].map(m => m[1]!);
+    // Each event is a Row of { "name", value } lines, passed to Out.Event there or just after.
+    const written: Record<string, string[]> = Object.fromEntries([...source.matchAll(/(?:Out\.Event\("(\w+)", )?new Row \{\n((?:\s*\{ "\w+",.*\n)+)/g)]
+      .map(m => [m[1] ?? /Out\.Event\("(\w+)"/.exec(source.slice(m.index))![1], names(m[2]!).sort()]));
+    // parseEvent lists every field it knows, even the ones a line lacks. Out.Event adds these three itself.
+    const added = ["event_type", "timestamp", "client_version"];
+    const known = (type: string) => Object.keys(parseEvent(JSON.stringify({ event_type: type })) ?? {}).filter(f => !added.includes(f)).sort();
+    assert.deepEqual(Object.keys(written).sort(), ["match_end", "match_start", "season_rank"]);
+    for (const [type, fields] of Object.entries(written)) assert.deepEqual(known(type), fields, type);
+    // The built recorder is what runs, so catch a source change that was never compiled. .NET keeps strings as UTF-16.
+    const dll = fs.readFileSync(path.join(repo, "desktop/recorder/VsSeeker.dll"));
+    for (const name of [...added, ...Object.values(written).flat()]) assert.ok(dll.includes(Buffer.from(name, "utf16le")), `${name} is not in VsSeeker.dll. Run mod/build.sh.`);
+  });
+  test("a value of the wrong type is left out, and other lines are not events", () => {
+    const e = parseEvent('{"event_type":"match_end","match_id":"x:1","duration_ms":"9","result":"win"}');
+    assert.ok(e?.event_type === "match_end");
+    assert.deepEqual([e.match_id, e.duration_ms, e.result], ["x:1", undefined, "win"]);
+    for (const line of ["", "[]", "null", "5", '{"event_type":"toString"}', '{"event_type":"match_st']) assert.equal(parseEvent(line), null);
   });
 });
 

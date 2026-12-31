@@ -1,6 +1,7 @@
 /** Sample matches, for looking around before installing anything. All invented. */
 import fs from "node:fs";
 import path from "node:path";
+import type { GameEvent } from "./events";
 
 const LIST: [string, string, number, string][] = [
   ["sv6_128", "Dreepy", 4, "Pokemon"], ["sv6_129", "Drakloak", 4, "Pokemon"], ["sv6_130", "Dragapult ex", 3, "Pokemon"],
@@ -35,7 +36,7 @@ export function writeDemo(folder: string, now = Date.now()): void {
   const pick = <T>(xs: T[]) => xs[int(0, xs.length - 1)]!;
   const field = FIELD.flatMap(f => Array<typeof f>(f.share).fill(f));
   fs.mkdirSync(path.join(folder, "battlelogs"), { recursive: true });
-  const events: object[] = [];
+  const events: GameEvent[] = [];
   let points = 212, at = now - 24 * 864e5;
 
   for (let n = 0; n < 74; n++) {
