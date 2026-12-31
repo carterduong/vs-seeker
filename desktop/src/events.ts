@@ -56,53 +56,53 @@ export interface SeasonRank extends Recorded {
 export type GameEvent = MatchStart | MatchEnd | SeasonRank;
 
 // Each gives the value back if it is the right type, and undefined if not.
-const text = (v: unknown) => (typeof v === "string" ? v : undefined);
-const whole = (v: unknown) => (Number.isInteger(v) ? (v as number) : undefined);
-const flag = (v: unknown) => (typeof v === "boolean" ? v : undefined);
+const asString = (v: unknown) => (typeof v === "string" ? v : undefined);
+const asInteger = (v: unknown) => (Number.isInteger(v) ? (v as number) : undefined);
+const asBoolean = (v: unknown) => (typeof v === "boolean" ? v : undefined);
 
 /** One line as an event. Null if it is not one: blank, or still being written. */
 export function parseEvent(line: string): GameEvent | null {
   let e: Record<string, unknown>;
   try { e = JSON.parse(line) ?? {}; } catch { return null; }
-  const recorded = { match_id: text(e.match_id), timestamp: text(e.timestamp), client_version: text(e.client_version) };
+  const recorded = { match_id: asString(e.match_id), timestamp: asString(e.timestamp), client_version: asString(e.client_version) };
 
   switch (e.event_type) {
     case "match_start": return {
       event_type: "match_start", ...recorded,
-      game_mode: text(e.game_mode),
-      gameplay_type: text(e.gameplay_type),
-      i_am_player1: flag(e.i_am_player1),
-      my_display_name: text(e.my_display_name),
-      my_elo: whole(e.my_elo),
-      my_exp: whole(e.my_exp),
-      my_deck: text(e.my_deck),
-      my_decklist: text(e.my_decklist),
-      my_deck_wins: whole(e.my_deck_wins),
-      my_deck_losses: whole(e.my_deck_losses),
-      opponent_display_name: text(e.opponent_display_name),
-      opponent_elo: whole(e.opponent_elo),
-      opponent_exp: whole(e.opponent_exp),
+      game_mode: asString(e.game_mode),
+      gameplay_type: asString(e.gameplay_type),
+      i_am_player1: asBoolean(e.i_am_player1),
+      my_display_name: asString(e.my_display_name),
+      my_elo: asInteger(e.my_elo),
+      my_exp: asInteger(e.my_exp),
+      my_deck: asString(e.my_deck),
+      my_decklist: asString(e.my_decklist),
+      my_deck_wins: asInteger(e.my_deck_wins),
+      my_deck_losses: asInteger(e.my_deck_losses),
+      opponent_display_name: asString(e.opponent_display_name),
+      opponent_elo: asInteger(e.opponent_elo),
+      opponent_exp: asInteger(e.opponent_exp),
     };
     case "match_end": return {
       event_type: "match_end", ...recorded,
-      result: text(e.result),
-      end_reason: text(e.end_reason),
-      abbreviated: flag(e.abbreviated),
-      duration_ms: whole(e.duration_ms),
-      my_damage_dealt: whole(e.my_damage_dealt),
-      my_mvp_card: text(e.my_mvp_card),
-      opponent_damage_dealt: whole(e.opponent_damage_dealt),
-      opponent_mvp_card: text(e.opponent_mvp_card),
-      battle_log: text(e.battle_log),
+      result: asString(e.result),
+      end_reason: asString(e.end_reason),
+      abbreviated: asBoolean(e.abbreviated),
+      duration_ms: asInteger(e.duration_ms),
+      my_damage_dealt: asInteger(e.my_damage_dealt),
+      my_mvp_card: asString(e.my_mvp_card),
+      opponent_damage_dealt: asInteger(e.opponent_damage_dealt),
+      opponent_mvp_card: asString(e.opponent_mvp_card),
+      battle_log: asString(e.battle_log),
     };
     case "season_rank": return {
       event_type: "season_rank", ...recorded,
-      elo: whole(e.elo),
-      exp: whole(e.exp),
-      wins: whole(e.wins),
-      losses: whole(e.losses),
-      previous_match_exp_delta: whole(e.previous_match_exp_delta),
-      season: whole(e.season),
+      elo: asInteger(e.elo),
+      exp: asInteger(e.exp),
+      wins: asInteger(e.wins),
+      losses: asInteger(e.losses),
+      previous_match_exp_delta: asInteger(e.previous_match_exp_delta),
+      season: asInteger(e.season),
     };
     default: return null;
   }
