@@ -64,18 +64,16 @@ class Logs(unittest.TestCase):
 
 class Stores(unittest.TestCase):
     def setUp(self):
-        self.a, self.b = tempfile.mkdtemp(), tempfile.mkdtemp()
+        self.a = tempfile.mkdtemp()
 
     def put(self, folder, *events):
         with open(os.path.join(folder, "events.jsonl"), "a") as fh:
             for kind, mid, when, more in events:
                 fh.write(json.dumps(dict(more, event_type=kind, match_id=mid, timestamp=when)) + "\n")
 
-    def test_two_sources_one_row(self):
+    def test_unfinished_match_has_no_result(self):
         self.put(self.a, ("match_start", "x:1", "1", {}), ("match_end", "x:1", "2", {"result": "win"}), ("match_start", "x:2", "3", {}))
-        self.put(self.b, ("match_start", "x:1", "1", {}))
-        s = store.Store(self.b, [self.a])
-        self.assertEqual([(m["id"], m["result"]) for m in s.matches()], [("x:1", "win"), ("x:2", None)])
+        self.assertEqual([(m["id"], m["result"]) for m in store.Store(self.a).matches()], [("x:1", "win"), ("x:2", None)])
 
     def test_rank_read_mid_match_is_ignored(self):
         self.put(self.a, ("match_start", "x:1", "1", {"my_exp": 5}), ("season_rank", "x:1", "1.5", {"exp": 5}),
@@ -95,7 +93,7 @@ class Stores(unittest.TestCase):
         self.assertRaises(KeyError, s.edit, "nope", {})
 
     def test_log_path_cannot_leave_its_folder(self):
-        self.assertIsNone(store.Store(self.a)._log_text(self.a, "/etc/passwd"))
+        self.assertIsNone(store.Store(self.a)._log_text("/etc/passwd"))
 
     def test_demo(self):
         demo.write(self.a)
@@ -157,6 +155,18 @@ class Installing(unittest.TestCase):
         before = self.snapshot()
         with mock.patch.dict(os.environ, {"FAIL_SIGN": "1"}):
             self.assertRaises(game.Problem, game.install)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_a_blocked_change_is_explained(self):
+        before = self.snapshot()
+        real = game.shutil.copyfile
+
+        def deny(src, dst, **kw):
+            if str(dst).startswith(self.app):
+                raise PermissionError(1, "Operation not permitted")
+            return real(src, dst, **kw)
+        with mock.patch.object(game.shutil, "copyfile", deny):
+            self.assertRaisesRegex(game.Problem, "App Management", game.install)
         self.assertEqual(self.snapshot(), before)
 
     def test_refuses_while_the_game_is_open(self):

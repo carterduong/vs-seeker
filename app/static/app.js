@@ -47,8 +47,18 @@ function visible() {
     && (!f.deck || m.deck === f.deck) && (!f.account || m.account === f.account));
 }
 
-/* ---- server ---- */
-async function api(path, body) {
+/* ---- the app, or the local server ---- */
+// In the desktop app the page talks to it directly. In a browser it asks the Python server.
+const APP = window.vsSeeker;
+const ROUTES = { status: "/api/status", matches: "/api/matches", match: "/api/match", edit: "/api/match", recorder: "/api/recorder", quit: "/api/quit" };
+const READS = new Set(["status", "matches", "match"]);
+async function api(name, args = {}) {
+  if (APP) {
+    const r = await APP.call(name, args);
+    if (r.error) throw new Error(r.error);
+    return r.data;
+  }
+  const query = READS.has(name) ? "?" + new URLSearchParams(args) : "", body = READS.has(name) ? undefined : args, path = ROUTES[name] + query;
   const r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error);
@@ -56,7 +66,7 @@ async function api(path, body) {
 }
 async function refresh(force) {
   let data;
-  try { data = await api("/api/matches" + (force ? "" : "?rev=" + state.rev)); }
+  try { data = await api("matches", force ? {} : { rev: state.rev }); }
   catch { return setRecorder({ state: "stopped" }); }
   if (data.matches) {
     state.rev = data.rev; state.all = data.matches;
@@ -65,12 +75,13 @@ async function refresh(force) {
   // Never redraw under someone who is typing. It catches up on the next pass.
   if (state.stale && (force || !document.activeElement.matches("#main input, #main textarea"))) draw();
 }
-async function checkRecorder() { try { setRecorder(await api("/api/status")); } catch { setRecorder({ state: "stopped" }); } }
+async function checkRecorder() { try { setRecorder(await api("status")); } catch { setRecorder({ state: "stopped" }); } }
 
 /* ---- recorder ---- */
 const REC = {
   demo: ["Sample matches", "You are looking at sample matches", "Everything here is invented. Quit this and open vs-seeker normally to use your own."],
   stopped: ["vs-seeker has stopped", "vs-seeker has stopped", "This page can no longer reach it. Open vs-seeker again, then reload.", true],
+  unsupported: ["No recorder here yet", "The recorder is Mac-only for now", "vs-seeker can open on this computer, but it cannot record matches here yet. To see matches from a Mac, copy its .vs-seeker folder into your home folder."],
   "no-game": ["Game not found", "The game was not found", "vs-seeker looks for Pok\u00e9mon TCG Live in Applications. Install it there, then reopen this."],
   missing: ["Recorder not installed", "Install the recorder", "This adds one file to Pok\u00e9mon TCG Live and re-signs the app on this Mac. The recorder saves each match to a folder in your home directory and sends nothing anywhere.", true],
   outdated: ["Recorder needs updating", "Update the recorder", "The copy in the game is from a different version of vs-seeker.", true],
@@ -89,14 +100,13 @@ function recorderDialog(error) {
     const label = e.target.textContent;
     d.querySelectorAll("button").forEach(b => b.disabled = true);
     e.target.textContent = action === "install" ? "Installing" : "Removing";
-    try { setRecorder(await api("/api/recorder", { action })); recorderDialog(); }
+    try { setRecorder(await api("recorder", { action })); recorderDialog(); }
     catch (err) { e.target.textContent = label; recorderDialog(err.message); }
   };
   const can = { missing: "Install recorder", outdated: "Update recorder" }[s.state];
   d.replaceChildren(...[
     h("h2", { id: "dialog-title" }, title), h("p", {}, text),
     s.state === "missing" && h("p", {}, "Changing the game breaks its terms of service, so your account could be suspended. macOS may also ask for Keychain access the next time the game opens."),
-    s.cbrew && h("p", {}, "cbrew Tracker\u2019s matches on this Mac are included. It works alongside this recorder, but it still sends your matches to its own server."),
     s.missing_hooks?.length ? h("p", {}, "Not attached: " + s.missing_hooks.join(", ") + ".") : null,
     s.running && (can || s.state === "ok") && h("p", {}, "The game is open. Quit it before changing anything."),
     error && h("p.error", { role: "alert" }, error),
@@ -104,7 +114,7 @@ function recorderDialog(error) {
       can && h("button.main", { type: "button", onclick: act("install") }, can),
       ["ok", "unproven", "broken", "outdated"].includes(s.state) && h("button", { type: "button", onclick: act("remove") }, "Remove recorder"),
       h("button", { type: "button", onclick: () => d.close() }, "Close"),
-      s.state !== "stopped" && h("button.plain", { type: "button", onclick: async () => { await api("/api/quit", {}); d.close(); setRecorder({ state: "stopped" }); } }, "Quit vs-seeker"))].filter(Boolean));
+      !APP && s.state !== "stopped" && h("button.plain", { type: "button", onclick: async () => { await api("quit"); d.close(); setRecorder({ state: "stopped" }); } }, "Quit vs-seeker"))].filter(Boolean));
   if (!d.open) d.showModal();
 }
 
@@ -121,7 +131,7 @@ function drawFilters() {
     pick("deck", "Deck", [["", "All decks"], ...values("deck")]),
     pick("queue", "Queue", [["", "All queues"], ...values("queue")]),
     ...(accounts.length > 1 ? [pick("account", "Account", [["", "All accounts"], ...accounts])] : []),
-    h("a", { href: "/api/export.csv" }, "Export CSV"));
+    h("a", { href: "/api/export.csv", onclick: APP && (e => { e.preventDefault(); api("export").catch(err => alert("Not exported: " + err.message)); }) }, "Export CSV"));
 }
 
 /* ---- tooltip ---- */
@@ -214,7 +224,7 @@ async function openMatch(id) {
   state.open = state.open === id ? null : id; state.detail = null;
   const y = scrollY; draw(); scrollTo(0, y);
   if (!state.open) return;
-  try { const d = await api("/api/match?id=" + encodeURIComponent(id)); if (state.open !== id) return; state.detail = d; }
+  try { const d = await api("match", { id }); if (state.open !== id) return; state.detail = d; }
   catch (e) { state.detail = { error: e.message }; }
   draw(); scrollTo(0, y);
   $(".slip h2")?.focus({ preventScroll: true });
@@ -236,7 +246,7 @@ function race(turns) {
 function slip(m) {
   if (!m) return null;
   const d = state.detail, save = change => async () => {
-    try { await api("/api/match", { id: m.id, ...change() }); saved.textContent = "Saved"; await refresh(false); }
+    try { await api("edit", { id: m.id, ...change() }); saved.textContent = "Saved"; await refresh(false); }
     catch (e) { saved.textContent = "Not saved: " + e.message; }
   };
   const deck = h("input", { list: "known", value: m.labelled ? m.opponent_deck : "", placeholder: m.guess, onchange: save(() => ({ opponent_deck: deck.value })) });
@@ -257,7 +267,7 @@ function slip(m) {
       const text = l.replace(/\([\w.-]+_[\w.-]+\) /g, "");
       return h(/^\S+'s Turn$|^Setup$/.test(l) ? "p.turn" : /^\s*- /.test(l) ? "p.sub" : / Prize cards?\b/.test(l) ? "p.prize" : "p", {}, text.replace(/^\s*- /, ""));
     }))) : null,
-    h("div.slip-foot", {}, h("button.plain", { type: "button", onclick: async () => { if (!confirm("Leave this match out of your log and stats? The recording itself is kept.")) return; await api("/api/match", { id: m.id, hidden: true }); state.open = null; refresh(true); } }, "Leave this match out")));
+    h("div.slip-foot", {}, h("button.plain", { type: "button", onclick: async () => { if (!confirm("Leave this match out of your log and stats? The recording itself is kept.")) return; await api("edit", { id: m.id, hidden: true }); state.open = null; refresh(true); } }, "Leave this match out")));
 }
 
 /* ---- matchups ---- */
@@ -332,6 +342,7 @@ function draw() {
 }
 
 $("#recorder").addEventListener("click", () => recorderDialog());
+APP?.onView(view => { location.hash = view; });
 addEventListener("hashchange", () => { state.open = null; untip(); draw(); scrollTo(0, 0); });
 addEventListener("keydown", e => { if (e.key === "Escape" && state.open && !$("#dialog").open) openMatch(state.open); });
 let resized; addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (!document.activeElement.matches("input, textarea")) draw(); }, 150); });

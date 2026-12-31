@@ -13,8 +13,31 @@ game and writes each match to a file. A local page reads that file.
 
 To look around first: `python3 app/vs_seeker.py --demo`
 
-If you already run cbrew Tracker, its matches show up straight away, without installing the
-recorder. It goes on sending them to its own server unless you turn that off.
+## Desktop app
+
+The Electron version, in `desktop/`. It shows the same page and reads the same files as the
+Python version, without the local server. Needs Node 22.12 or newer.
+
+    cd desktop
+    npm install
+    npm run demo       sample matches
+    npm start          the real thing
+    npm test           parser, store and installer, against a made-up game
+    npm run package    makes desktop/release/mac*/vs-seeker.app
+
+**Windows is a stub.** The app opens and can read a `.vs-seeker` folder copied from a Mac, but
+it cannot install the recorder. What is left to do is listed in `desktop/src/platform/windows.ts`.
+
+Use one version at a time to install or remove the recorder. Unlike the Python version, this
+one does not take cbrew's install lock, so quit cbrew's watcher first if you run it.
+
+The page (`app/static`) and the recorder (`app/VsSeeker.dll`) are shared, and copied in when
+the app is built. The Python version can go once this one has been proven in the real game.
+
+    src/main.ts        the window, menus, and the calls the page can make
+    src/log.ts         battle log parser
+    src/store.ts       matches, notes, CSV
+    src/platform/      everything that differs by system
 
 ## After a game update
 
@@ -29,7 +52,7 @@ installed**; install it again. There is no background process doing this for you
   shared `0Harmony.dll`. cbrew's does.
 - cbrew deletes mods named `CbrewTracker*` or `PtcglTracker*`. Keep that in mind if you rename this one.
 - Installing takes cbrew's install lock as well, so the two never re-sign the game at once.
-- When both record a match, it is shown once.
+- It never reads another tracker's data. Only what its own recorder saved is shown.
 
 ## Files
 

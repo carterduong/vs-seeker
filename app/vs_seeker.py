@@ -153,7 +153,7 @@ def serve(port, demo, browser):
         sample.write(folder)
         store = Store(folder)
     else:
-        store = Store(game.DATA, [game.CBREW])
+        store = Store(game.DATA)
     try:
         server = Server(("127.0.0.1", port), Handler)
     except OSError:

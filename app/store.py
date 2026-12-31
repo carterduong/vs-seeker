@@ -115,10 +115,9 @@ def _whole(v):
 
 
 class Store:
-    def __init__(self, own, others=()):
-        self.own = own
-        self.dirs = [d for d in others] + [own]      # own last, so it wins on the same match
-        self.edits_path = os.path.join(own, "edits.json")
+    def __init__(self, folder):
+        self.folder = folder
+        self.edits_path = os.path.join(folder, "edits.json")
         self.lock = threading.RLock()
         self._logs = {}
         self._rev = None
@@ -126,7 +125,7 @@ class Store:
 
     def revision(self):
         parts = []
-        for path in [os.path.join(d, "events.jsonl") for d in self.dirs] + [self.edits_path]:
+        for path in (os.path.join(self.folder, "events.jsonl"), self.edits_path):
             try:
                 s = os.stat(path)
                 parts.append("%d-%d" % (s.st_mtime_ns, s.st_size))
@@ -157,15 +156,15 @@ class Store:
                         entry.pop(key, None)
             if not entry:
                 edits.pop(match_id)
-            os.makedirs(self.own, exist_ok=True)
+            os.makedirs(self.folder, exist_ok=True)
             tmp = self.edits_path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(edits, fh, indent=1, ensure_ascii=False)
             os.replace(tmp, self.edits_path)
 
-    def _events(self, folder):
+    def _events(self):
         try:
-            with open(os.path.join(folder, "events.jsonl"), encoding="utf-8", errors="replace") as fh:
+            with open(os.path.join(self.folder, "events.jsonl"), encoding="utf-8", errors="replace") as fh:
                 for line in fh:
                     try:
                         event = json.loads(line)
@@ -176,12 +175,12 @@ class Store:
         except OSError:
             return
 
-    def _log_text(self, folder, path):
+    def _log_text(self, path):
         if not isinstance(path, str):
             return None
-        # Only the file name is trusted, and only inside this source's own folder.
+        # Only the file name is trusted, and only inside our own folder.
         try:
-            with open(os.path.join(folder, "battlelogs", os.path.basename(path)),
+            with open(os.path.join(self.folder, "battlelogs", os.path.basename(path)),
                       encoding="utf-8", errors="replace") as fh:
                 return fh.read()
         except OSError:
@@ -195,27 +194,20 @@ class Store:
             return self._matches
 
     def _build(self):
-        rows = {}
-        for folder in self.dirs:
-            starts, ends, ranks = {}, {}, {}
-            for e in self._events(folder):
-                mid, kind = e.get("match_id"), e.get("event_type")
-                if not isinstance(mid, str):
-                    continue
-                if kind == "match_start":
-                    starts[mid] = e
-                elif kind == "match_end":
-                    ends[mid] = e
-                elif (kind == "season_rank" and mid in ends and mid not in ranks
-                        and str(e.get("timestamp")) > str(ends[mid].get("timestamp"))):
-                    # Only a reading taken after the match ended describes it.
-                    ranks[mid] = e
-            for mid, s in starts.items():
-                e = ends.get(mid, {})
-                old = rows.get(mid)
-                if old and old["result"] and not e:
-                    continue                 # the other source saw this match finish; ours did not
-                rows[mid] = self._row(folder, mid, s, e, ranks.get(mid, {}))
+        starts, ends, ranks = {}, {}, {}
+        for e in self._events():
+            mid, kind = e.get("match_id"), e.get("event_type")
+            if not isinstance(mid, str):
+                continue
+            if kind == "match_start":
+                starts[mid] = e
+            elif kind == "match_end":
+                ends[mid] = e
+            elif (kind == "season_rank" and mid in ends and mid not in ranks
+                    and str(e.get("timestamp")) > str(ends[mid].get("timestamp"))):
+                # Only a reading taken after the match ended describes it.
+                ranks[mid] = e
+        rows = {mid: self._row(mid, s, ends.get(mid, {}), ranks.get(mid, {})) for mid, s in starts.items()}
         edits = self._edits()
         for mid, r in rows.items():
             mine = edits.get(mid, {})
@@ -225,11 +217,11 @@ class Store:
             r["hidden"] = bool(mine.get("hidden"))
         return sorted(rows.values(), key=lambda r: r["at"])
 
-    def _row(self, folder, mid, s, e, rank):
+    def _row(self, mid, s, e, rank):
         me, opp = s.get("my_display_name") or "", s.get("opponent_display_name") or ""
-        key = (folder, mid, e.get("battle_log"))
+        key = (mid, e.get("battle_log"))
         if key not in self._logs:
-            self._logs[key] = parse_log(self._log_text(folder, e.get("battle_log")), me, opp)
+            self._logs[key] = parse_log(self._log_text(e.get("battle_log")), me, opp)
         log = self._logs[key]
         try:
             deck = [c[:4] for c in json.loads(s.get("my_decklist") or "[]")]
@@ -258,7 +250,7 @@ class Store:
         with self.lock:
             for r in self.matches():
                 if r["id"] == match_id:
-                    folder, _, path = r["_log"]
+                    _, path = r["_log"]
                     log = self._logs[r["_log"]]
-                    return {"race": log["race"], "cards": log["cards"], "log": self._log_text(folder, path) or ""}
+                    return {"race": log["race"], "cards": log["cards"], "log": self._log_text(path) or ""}
         raise KeyError(match_id)

@@ -92,8 +92,7 @@ def _registered(app):
 def status():
     """state: no-game, missing, outdated, unproven, broken or ok."""
     app = find_game()
-    out = {"state": "no-game", "game": app, "missing_hooks": [], "running": False,
-           "cbrew": os.path.isfile(os.path.join(CBREW, "events.jsonl"))}
+    out = {"state": "no-game", "game": app, "missing_hooks": [], "running": False}
     if not app:
         return out
     out["running"] = running(app)
@@ -117,7 +116,10 @@ def status():
 
 @contextlib.contextmanager
 def _exclusive():
-    """One writer at a time. Takes cbrew's lock too, so two re-signs never overlap."""
+    """One writer at a time. Takes cbrew's lock file too, so two re-signs never overlap.
+
+    That lock is the only thing here that touches cbrew's folder. Its data is never read.
+    """
     os.makedirs(DATA, exist_ok=True)
     held = [open(os.path.join(DATA, "install.lock"), "w")]
     if os.path.isdir(CBREW):
@@ -180,6 +182,9 @@ def _change(edit):
                 for i, path in enumerate(touched):
                     saved = os.path.join(keep, str(i))
                     if os.path.exists(saved):
+                        # If macOS blocked the edit it would block this write too.
+                        if os.path.exists(path) and _bytes(saved) == _bytes(path):
+                            continue
                         # New file, then swap: never write into a signed binary in place.
                         shutil.copy2(saved, path + ".vs-seeker-tmp")
                         os.replace(path + ".vs-seeker-tmp", path)

@@ -1,0 +1,38 @@
+{
+  "name": "vs-seeker",
+  "productName": "vs-seeker",
+  "version": "0.2.0",
+  "description": "A local match tracker for Pokemon TCG Live",
+  "author": "Carter Duong",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc && node copy-assets.mjs",
+    "start": "npm run build && electron .",
+    "demo": "npm run build && electron . --demo",
+    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "package": "npm run build && electron-builder --mac dir --publish never"
+  },
+  "build": {
+    "appId": "local.vs-seeker",
+    "files": [
+      "dist/**",
+      "!dist/test/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.games",
+      "icon": "icon.png"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2"
+  }
+}
