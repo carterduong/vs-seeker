@@ -39,7 +39,7 @@ button.plain.alert { background: #c0265f; color: #fff; }
 #filters label { display: flex; align-items: center; gap: 8px; color: var(--soft); }
 select { appearance: none; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: transparent; padding: 5px 18px 5px 0; font-weight: 600; max-width: 230px; min-height: 32px;
   background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 5px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 0 center / 6px 6px no-repeat; }
-#filters a { margin-left: auto; align-self: center; }
+#filters button { margin-left: auto; align-self: center; }
 
 main { padding: 26px var(--pad) 80px; }
 .score { font-size: clamp(38px, 6.4vw, 84px); line-height: .98; font-weight: 800; font-stretch: 122%; letter-spacing: -.02em; text-wrap: balance; }

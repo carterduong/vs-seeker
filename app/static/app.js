@@ -47,22 +47,12 @@ function visible() {
     && (!f.deck || m.deck === f.deck) && (!f.account || m.account === f.account));
 }
 
-/* ---- the app, or the local server ---- */
-// In the desktop app the page talks to it directly. In a browser it asks the Python server.
-const APP = window.vsSeeker;
-const ROUTES = { status: "/api/status", matches: "/api/matches", match: "/api/match", edit: "/api/match", recorder: "/api/recorder", quit: "/api/quit" };
-const READS = new Set(["status", "matches", "match"]);
+/* ---- the app ---- */
+const APP = window.vsSeeker;         // from preload.ts
 async function api(name, args = {}) {
-  if (APP) {
-    const r = await APP.call(name, args);
-    if (r.error) throw new Error(r.error);
-    return r.data;
-  }
-  const query = READS.has(name) ? "?" + new URLSearchParams(args) : "", body = READS.has(name) ? undefined : args, path = ROUTES[name] + query;
-  const r = await fetch(path, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error);
-  return data;
+  const r = await APP.call(name, args);
+  if (r.error) throw new Error(r.error);
+  return r.data;
 }
 async function refresh(force) {
   let data;
@@ -113,8 +103,7 @@ function recorderDialog(error) {
     h("div.actions", {},
       can && h("button.main", { type: "button", onclick: act("install") }, can),
       ["ok", "unproven", "broken", "outdated"].includes(s.state) && h("button", { type: "button", onclick: act("remove") }, "Remove recorder"),
-      h("button", { type: "button", onclick: () => d.close() }, "Close"),
-      !APP && s.state !== "stopped" && h("button.plain", { type: "button", onclick: async () => { await api("quit"); d.close(); setRecorder({ state: "stopped" }); } }, "Quit vs-seeker"))].filter(Boolean));
+      h("button", { type: "button", onclick: () => d.close() }, "Close"))].filter(Boolean));
   if (!d.open) d.showModal();
 }
 
@@ -131,7 +120,7 @@ function drawFilters() {
     pick("deck", "Deck", [["", "All decks"], ...values("deck")]),
     pick("queue", "Queue", [["", "All queues"], ...values("queue")]),
     ...(accounts.length > 1 ? [pick("account", "Account", [["", "All accounts"], ...accounts])] : []),
-    h("a", { href: "/api/export.csv", onclick: APP && (e => { e.preventDefault(); api("export").catch(err => alert("Not exported: " + err.message)); }) }, "Export CSV"));
+    h("button.plain", { type: "button", onclick: () => api("export").catch(err => alert("Not exported: " + err.message)) }, "Export CSV"));
 }
 
 /* ---- tooltip ---- */
@@ -342,7 +331,7 @@ function draw() {
 }
 
 $("#recorder").addEventListener("click", () => recorderDialog());
-APP?.onView(view => { location.hash = view; });
+APP.onView(view => { location.hash = view; });
 addEventListener("hashchange", () => { state.open = null; untip(); draw(); scrollTo(0, 0); });
 addEventListener("keydown", e => { if (e.key === "Escape" && state.open && !$("#dialog").open) openMatch(state.open); });
 let resized; addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (!document.activeElement.matches("input, textarea")) draw(); }, 150); });

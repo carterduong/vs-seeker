@@ -1,4 +1,4 @@
-/** The window. The page is the same one the Python version serves; this answers its calls directly. */
+/** The window. The page is in app/static; this answers its calls. */
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, type MenuItemConstructorOptions } from "electron";
 import fs from "node:fs";
 import os from "node:os";
