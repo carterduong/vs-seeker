@@ -1,0 +1,5 @@
+/* The two triangles that make the arrow. */
+.select {
+  background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 5px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 0 center / 6px 6px no-repeat;
+}

@@ -8,7 +8,8 @@
   "packageManager": "pnpm@10.34.4",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p ui && vite build",
+    "dev": "tsc && node dev.mjs",
     "start": "pnpm run build && electron .",
     "demo": "pnpm run build && electron . --demo",
     "test": "pnpm run build && node --test \"dist/test/*.test.js\"",
@@ -19,7 +20,6 @@
     "files": [
       "dist/**",
       "!dist/test/**",
-      "ui/**",
       "recorder/**"
     ],
     "directories": {
@@ -32,9 +32,17 @@
     }
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
-    "typescript": "^7.1.2"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

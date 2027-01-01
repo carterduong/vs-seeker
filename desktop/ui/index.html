@@ -4,22 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vs-seeker</title>
-<link rel="stylesheet" href="/style.css">
-<script src="/app.js" defer></script>
 </head>
-<body data-view="matches">
-<header>
-  <h1>vs-seeker</h1>
-  <nav aria-label="Views">
-    <a href="#matches">Matches</a>
-    <a href="#matchups">Matchups</a>
-    <a href="#decks">Decks</a>
-  </nav>
-  <button id="recorder" class="plain" aria-haspopup="dialog">Checking the recorder</button>
-</header>
-<form id="filters" aria-label="Filters"></form>
-<main id="main"></main>
-<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
-<div id="tip" role="status" hidden></div>
+<body>
+<div id="root"></div>
+<script type="module" src="/main.tsx"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/** The window. The page is in ui/; this answers its calls. */
+/** The window. The page is in ui/, built into dist/ui; this answers its calls. */
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, type MenuItemConstructorOptions } from "electron";
 import fs from "node:fs";
 import os from "node:os";
@@ -10,7 +10,11 @@ import { Problem } from "./problem";
 import { Store, toCsv } from "./store";
 
 const demo = process.argv.includes("--demo");
-const ROOT = path.join(__dirname, ".."), UI = path.join(ROOT, "ui"), HOME = "app://vs-seeker/";
+const UI = path.join(__dirname, "ui");
+// Only set by dev.mjs: the address of the live page. A packaged app ignores it, so it stays offline.
+const DEV = app.isPackaged ? undefined : process.env.VS_SEEKER_DEV;
+const HOME = DEV ?? "app://vs-seeker/";
+const REACHABLE = ["app:", "devtools:", "file:", ...(DEV ? [DEV, DEV.replace("http", "ws")] : [])];
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'";
 
 let win: BrowserWindow | null = null;
@@ -36,7 +40,7 @@ function start(): void {
   let folder = path.join(os.homedir(), ".vs-seeker");
   if (demo) writeDemo(folder = fs.mkdtempSync(path.join(os.tmpdir(), "vs-seeker-demo-")));
   store = new Store(folder);
-  const recorder = recorderFor(process.platform, folder, path.join(ROOT, "recorder", "VsSeeker.dll"));
+  const recorder = recorderFor(process.platform, folder, path.join(__dirname, "../recorder/VsSeeker.dll"));
 
   const calls: Record<string, (body: Record<string, unknown>) => unknown> = {
     status: () => (demo ? { state: "demo" } : recorder.status()),
@@ -63,7 +67,7 @@ function start(): void {
 
   // Nothing leaves this machine: the page can load its own files and nothing else.
   session.defaultSession.setSpellCheckerEnabled(false);
-  session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(app|devtools|file):/.test(d.url) }));
+  session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !REACHABLE.some(start => d.url.startsWith(start)) }));
   session.defaultSession.setPermissionRequestHandler((_w, _p, done) => done(false));
   protocol.handle("app", async req => {
     const name = path.basename(decodeURIComponent(new URL(req.url).pathname)) || "index.html";

@@ -22,8 +22,10 @@ Needs Node 22.12 or newer and pnpm to build the app.
 
 In `desktop/`:
 
-    pnpm demo          sample matches
-    pnpm start         the real thing
+    pnpm dev           the real thing, with page edits showing up as you save
+    pnpm dev --demo    the same, with sample matches
+    pnpm start         the real thing, built as it ships
+    pnpm demo          sample matches, built as it ships
     pnpm test          parser, store and installer, against a made-up game
 
 **Windows is a stub.** The app opens and can read a `.vs-seeker` folder copied from a Mac, but
@@ -59,7 +61,7 @@ To uninstall: **Remove recorder** in the app, then delete `~/.vs-seeker` and
 
     mod/VsSeeker.cs          the recorder. No networking. Compiles without the game's files
     mod/build.sh             rebuilds desktop/recorder/VsSeeker.dll (brew install mono)
-    desktop/ui/              the page. No framework, no build step
+    desktop/ui/              the page. React and Tailwind, built by Vite. Colors and type are in style.css
     desktop/src/main.ts      the window, menus, and the calls the page can make
     desktop/src/events.ts    what the recorder writes. A test keeps it in step with VsSeeker.cs
     desktop/src/log.ts       battle log parser: turn order, prize race, opponent's deck
