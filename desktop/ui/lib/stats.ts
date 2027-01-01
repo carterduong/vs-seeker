@@ -13,6 +13,18 @@ export const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeri
 export const outcome = (m: Match) => (m.result === "win" ? "Win" : m.result === "loss" ? "Loss" : "No result");
 export const finished = (matches: Match[]) => matches.filter(m => m.result);
 
+/** What a ranked match did to your rating. The top league plays for Elo, and its ladder points stop moving. */
+export function ratingChange(m: Match): number | null {
+  if (m.queue !== "Ranked") return null;
+  if (m.elo == null) return m.delta;
+  return m.elo_after == null ? null : m.elo_after - m.elo;
+}
+/** What to call those changes. A log can hold both kinds, from before and after reaching the top league. */
+export function ratingName(matches: Match[]): string {
+  const rated = matches.filter(m => ratingChange(m) != null), elo = rated.filter(m => m.elo != null).length;
+  return !elo ? "Points" : elo === rated.length ? "Elo" : "Rating";
+}
+
 export interface Record { wins: number; losses: number; total: number; rate: number }
 /** Counts finished matches only. */
 export function record(matches: Match[]): Record {

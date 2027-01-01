@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { Match } from "../lib/api";
 import { MatchSlip } from "../components/match-slip";
 import { Cell, HeadCell, Lede, Table } from "../components/parts";
-import { dayName, outcome, pct, plural, record, score, signed, time, when } from "../lib/stats";
+import { dayName, outcome, pct, plural, ratingChange, ratingName, record, score, signed, time, when } from "../lib/stats";
 import { Strip } from "../components/strip";
 
 interface Props {
@@ -43,7 +43,7 @@ function MatchTable({ matches, openId, onOpen }: { matches: Match[]; openId?: st
   const head = (
     <>
       <HeadCell>Result</HeadCell><HeadCell>Against</HeadCell><HeadCell wide>Player</HeadCell><HeadCell wide>Your deck</HeadCell><HeadCell wide>Went</HeadCell>
-      <HeadCell>Prizes, you and them</HeadCell><HeadCell right wide>Points</HeadCell><HeadCell right>Time</HeadCell>
+      <HeadCell>Prizes, you and them</HeadCell><HeadCell right wide>{ratingName(matches)}</HeadCell><HeadCell right>Time</HeadCell>
     </>
   );
   return (
@@ -66,7 +66,7 @@ function MatchTable({ matches, openId, onOpen }: { matches: Match[]; openId?: st
                 {m.prizes == null || m.opp_prizes == null ? <span className="text-soft">No battle log</span>
                   : <span className="flex gap-2.5"><Prizes who="You" taken={m.prizes} color="border-win" fill="bg-win" /><Prizes who="Opponent" taken={m.opp_prizes} color="border-loss" fill="bg-loss" /></span>}
               </Cell>
-              <Cell right wide>{m.delta == null ? "" : signed(m.delta)}</Cell>
+              <Cell right wide><RatingChange match={m} /></Cell>
               <Cell right quiet>{time(when(m))}</Cell>
             </tr>
           ))}
@@ -74,6 +74,12 @@ function MatchTable({ matches, openId, onOpen }: { matches: Match[]; openId?: st
       ))}
     </Table>
   );
+}
+
+function RatingChange({ match }: { match: Match }) {
+  const change = ratingChange(match);
+  if (change == null) return null;
+  return <span className={change > 0 ? "text-win" : change < 0 ? "text-loss" : "text-soft"}>{signed(change)}</span>;
 }
 
 function Prizes({ who, taken, color, fill }: { who: string; taken: number; color: string; fill: string }) {
