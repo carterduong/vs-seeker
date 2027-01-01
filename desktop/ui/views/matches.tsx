@@ -3,8 +3,8 @@ import type { Match } from "../lib/api";
 import { MatchSlip } from "../components/match-slip";
 import { Cell, HeadCell, Lede, Table } from "../components/parts";
 import { dayName, outcome, pct, plural, ratingChange, ratingName, record, score, signed, time, when } from "../lib/stats";
+import { RatingChart } from "../components/rating-chart";
 import { Sprite } from "../components/sprite";
-import { Strip } from "../components/strip";
 
 interface Props {
   matches: Match[];
@@ -21,8 +21,8 @@ export function Matches({ matches, known, openId, onOpen, onEdited }: Props) {
     <>
       <p className="t-display">{plural(total.wins, "win")}, {plural(total.losses, "loss", "losses")}</p>
       <Lede>{summary(matches)}</Lede>
-      <Strip matches={matches} openId={open?.id} onOpen={onOpen} />
-      <div className={`grid items-start gap-10 ${open ? "min-[960px]:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]" : ""}`}>
+      <RatingChart matches={matches} openId={open?.id} onOpen={onOpen} />
+      <div className={`mt-8 grid items-start gap-10 ${open ? "min-[960px]:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]" : ""}`}>
         <MatchTable matches={matches} openId={open?.id} onOpen={onOpen} />
         {open && <MatchSlip key={open.id} match={open} known={known} onClose={() => onOpen(open.id)} onEdited={onEdited} />}
       </div>
