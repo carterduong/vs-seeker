@@ -8,7 +8,7 @@ const HEIGHT = 190, LEFT = 34;
 interface ChartProps { matches: Match[]; width: number; openId?: string; onOpen: (id: string) => void }
 
 export function Strip({ matches, openId, onOpen }: { matches: Match[]; openId?: string; onOpen: (id: string) => void }) {
-  const section = useRef<HTMLElement>(null), [width, setWidth] = useState(0), [wantsRating, setWantsRating] = useState(false);
+  const section = useRef<HTMLElement>(null), [width, setWidth] = useState(0), [wantsRating, setWantsRating] = useState(true);
   useLayoutEffect(() => {
     const measure = () => setWidth(Math.max(300, section.current!.clientWidth));
     measure();
