@@ -3,6 +3,7 @@ import type { Match } from "../lib/api";
 import { MatchSlip } from "../components/match-slip";
 import { Cell, HeadCell, Lede, Table } from "../components/parts";
 import { dayName, outcome, pct, plural, ratingChange, ratingName, record, score, signed, time, when } from "../lib/stats";
+import { Sprite } from "../components/sprite";
 import { Strip } from "../components/strip";
 
 interface Props {
@@ -58,7 +59,7 @@ function MatchTable({ matches, openId, onOpen }: { matches: Match[]; openId?: st
                   <span className={`size-2.5 ${m.result === "win" ? "bg-win" : m.result === "loss" ? "bg-loss" : "bg-rule"}`} />{outcome(m)}
                 </button>
               </Cell>
-              <Cell>{m.opponent_deck}{m.note && <span className="text-soft"> (note)</span>}</Cell>
+              <Cell><span className="flex items-center gap-1.5"><Sprite name={m.opponent_deck} />{m.opponent_deck}{m.note && <span className="text-soft">(note)</span>}</span></Cell>
               <Cell quiet wide>{m.opponent}</Cell>
               <Cell wide>{m.deck}</Cell>
               <Cell wide>{m.first == null ? "" : m.first ? "First" : "Second"}</Cell>

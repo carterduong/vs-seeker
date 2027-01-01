@@ -72,4 +72,6 @@ React is bundled into the app's page (MIT). Source: <https://github.com/facebook
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
+The Pokemon sprites in `desktop/ui/sprites` are `pokemon/regular` from PokéSprite v2 at commit 32ab52e, with the empty edges trimmed off: <https://github.com/darknesspwnsu/pokesprite-v2>. It builds on PokéSprite, <https://github.com/msikma/pokesprite>, and adds newer Pokemon from <https://github.com/bamq/pokemon-sprites>. The sprite images are © Nintendo/Creatures Inc./GAME FREAK inc.
+
 Not affiliated with The Pokemon Company International or Nintendo.
